@@ -35,14 +35,14 @@ pipeline {
             steps {
                 withCredentials([string(credentialsId: 'user17-token', variable: 'SONAR_TOKEN')]) {
                     sh '''
-                        echo "SONAR_HOST_URL=$SONAR_HOST_URL"
+                        echo "SONAR_HOST_URL=http://16.112.33.126:9000"
                         sonar-scanner \
                           -Dsonar.projectKey=sre-lab-${OWNER} \
                           -Dsonar.projectName=sre-lab-${OWNER} \
                           -Dsonar.sources=app.py \
                           -Dsonar.tests=test_app.py \
                           -Dsonar.python.coverage.reportPaths=coverage.xml \
-                          -Dsonar.host.url=$SONAR_HOST_URL \
+                          -Dsonar.host.url=http://16.112.33.126:9000 \
                           -Dsonar.token=$SONAR_TOKEN
                     '''
                 }
@@ -58,7 +58,7 @@ pipeline {
 
                     withCredentials([string(credentialsId: 'user17-token', variable: 'SONAR_TOKEN')]) {
                         sh '''
-                            curl -s -u $SONAR_TOKEN: "$SONAR_HOST_URL/api/measures/component?component=sre-lab-${OWNER}&metricKeys=coverage" 
+                            curl -s -u $SONAR_TOKEN: "http://16.112.33.126:9000/api/measures/component?component=sre-lab-${OWNER}&metricKeys=coverage" 
                             echo ""
                         '''
                     }
