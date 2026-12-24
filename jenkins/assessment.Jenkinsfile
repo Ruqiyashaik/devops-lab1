@@ -31,5 +31,46 @@ pipeline {
                archiveArtifacts artifacts: "sre-lab-${params.OWNER}-${env.BUILD_NUMBER}.tar.gz*", fingerprint: true
            }
        }
+       stage('SonarQube Analysis') {
+            steps {
+                withCredentials([string(credentialsId: 'user17-token', variable: 'SONAR_TOKEN')]) {
+                    sh '''
+                        echo "SONAR_HOST_URL=$SONAR_HOST_URL"
+                        sonar-scanner \
+                          -Dsonar.projectKey=sre-lab-${OWNER} \
+                          -Dsonar.projectName=sre-lab-${OWNER} \
+                          -Dsonar.sources=app.py \
+                          -Dsonar.tests=test_app.py \
+                          -Dsonar.python.coverage.reportPaths=coverage.xml \
+                          -Dsonar.host.url=$SONAR_HOST_URL \
+                          -Dsonar.token=$SONAR_TOKEN
+                    '''
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                script {
+                    def qg = waitForQualityGate abortPipeline: false
+                    env.GATE_STATUS = qg.status
+                    echo "Quality Gate status: ${qg.status}"
+
+                    withCredentials([string(credentialsId: 'user17-token', variable: 'SONAR_TOKEN')]) {
+                        sh '''
+                            curl -s -u $SONAR_TOKEN: "$SONAR_HOST_URL/api/measures/component?component=sre-lab-${OWNER}&metricKeys=coverage" 
+                            echo ""
+                        '''
+                    }
+
+                    if (qg.status != 'OK') {
+                        currentBuild.result = 'UNSTABLE'
+                        echo "Quality Gate FAILED. This build will NOT be promoted to release."
+                    } else {
+                        echo "Quality Gate PASSED. This build can be promoted to release."
+                    }
+                }
+            }
+        }
    }
 }
