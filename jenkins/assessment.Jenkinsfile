@@ -12,7 +12,7 @@ pipeline {
                sh '''
                    python3 -m venv .venv
                    . .venv/bin/activate
-                   pip install coverage
+                   pip install coverage -r requirements.txt
                    coverage run -m unittest discover -v
                    coverage xml -o coverage.xml
                    coverage report
