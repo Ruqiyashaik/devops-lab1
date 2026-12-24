@@ -2,8 +2,8 @@ pipeline {
    agent any
  
    parameters {
-       string(name: 'OWNER', defaultValue: 'user5', description: 'Your lab name, example user5')
-       string(name: 'APP_PORT', defaultValue: '8080', description: 'Your app port')
+       string(name: 'OWNER', defaultValue: 'user17', description: 'Your lab name, example user17')
+       string(name: 'APP_PORT', defaultValue: '8089', description: 'Your app port')
    }
  
    stages {
