@@ -1,5 +1,5 @@
 pipeline {
-   agent-shared 1
+   agent any
  
    parameters {
        string(name: 'OWNER', defaultValue: 'user5', description: 'Your lab name, example user5')
