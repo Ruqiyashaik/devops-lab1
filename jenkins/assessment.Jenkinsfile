@@ -1,0 +1,35 @@
+pipeline {
+   agent-shared 1
+ 
+   parameters {
+       string(name: 'OWNER', defaultValue: 'user5', description: 'Your lab name, example user5')
+       string(name: 'APP_PORT', defaultValue: '8080', description: 'Your app port')
+   }
+ 
+   stages {
+       stage('Test') {
+           steps {
+               sh '''
+                   python3 -m venv .venv
+                   . .venv/bin/activate
+                   pip install coverage
+                   coverage run -m unittest discover -v
+                   coverage xml -o coverage.xml
+                   coverage report
+               '''
+           }
+       }
+ 
+       stage('Package') {
+           steps {
+               sh '''
+                   tar -czf sre-lab-${OWNER}-${BUILD_NUMBER}.tar.gz app.py requirements.txt Dockerfile
+                   sha256sum sre-lab-${OWNER}-${BUILD_NUMBER}.tar.gz > sre-lab-${OWNER}-${BUILD_NUMBER}.tar.gz.sha256
+                   ls -lh sre-lab-${OWNER}-${BUILD_NUMBER}.tar.gz*
+                   cat sre-lab-${OWNER}-${BUILD_NUMBER}.tar.gz.sha256
+               '''
+               archiveArtifacts artifacts: "sre-lab-${params.OWNER}-${env.BUILD_NUMBER}.tar.gz*", fingerprint: true
+           }
+       }
+   }
+}
