@@ -52,18 +52,21 @@ pipeline {
         stage('Quality Gate') {
             steps {
                 script {
-                    def qg = waitForQualityGate abortPipeline: false
-                    env.GATE_STATUS = qg.status
-                    echo "Quality Gate status: ${qg.status}"
+                    sleep 15
 
                     withCredentials([string(credentialsId: 'user17-token', variable: 'SONAR_TOKEN')]) {
                         sh '''
                             curl -s -u $SONAR_TOKEN: "http://16.112.33.126:9000/api/measures/component?component=sre-lab-${OWNER}&metricKeys=coverage" 
                             echo ""
+                            curl -s -u $SONAR_TOKEN: "http://16.112.33.126:9000/api/qualitygates/project_status?projectkey=sre-lab-${OWNER}" > gate.json
+                            cat gate.json
+                            echo ""
                         '''
                     }
+                    env.GATE_STATUS = sh(script: "python3 -c \"import json: print(json.load(open('gate.json'))['projectStatus']['status'])\"",returnStdout: true).trim()
+                    echo "quality gate status: ${env.GATE_STATUS}"
 
-                    if (qg.status != 'OK') {
+                    if (env.GATE_STATUS != 'OK') {
                         currentBuild.result = 'UNSTABLE'
                         echo "Quality Gate FAILED. This build will NOT be promoted to release."
                     } else {
