@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ruqiya-app-pod
+  labels:
+    app: ruqiya-app
+spec:
+  containers:
+    - name: app
+    image: ruqiya30/app:IMAGE_TAG
+    ports:
+        - containerPort: 80

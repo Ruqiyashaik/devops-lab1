@@ -1,0 +1,96 @@
+pipeline {
+    agent 
+    {
+        label 'agent-shared-2'
+    }
+    tools{
+        jdk 'jdk27'
+    }
+
+    environment {
+        APP_NAME = 'sre-lab'
+        greetings = 'Building.. ${env.JOB_NAME}'
+        TF_VAR_access_key=credentials('user-17accesskey')
+        TF_VAR_secret_key=credentials('user-17secretkey')
+    }
+    parameters{
+        string (name:'TARGET',defaultValue:'dev',description:'Environment Value')
+        choice (name:'LEVEL',choices : ['quick','full',],description : 'How much to run')
+        booleanParam (name : 'Fail_on_purpose',defaultValue:false,description:'Fail the  build')
+    }
+    stages {
+        stage('Always run'){
+            steps{
+                echo "Target is ${params.TARGET}, level is ${params.LEVEL}"
+            }
+        }
+        stage('when full') {
+            when { expression { params.LEVEL == 'full'}}
+                steps {
+                    echo "Running the full set"
+                }
+        }
+        stage('Host') {
+            steps {
+                script {
+                    sh 'hostname'
+                }
+            }
+        }
+        stage("versions") {
+            steps {
+                script {
+                    sh '''
+                        git --version
+                        docker --version
+                        terraform --version
+                        python3 --version
+                    '''
+                }
+            }
+        }
+        stage("environment") {
+            steps {
+                script {
+                    echo "${greetings}, build number ${env.BUILD_NUMBER}"
+                }
+            }
+        }
+        stage('Docker Build'){
+            steps{
+                sh 'docker build -t ruqiya30/app:${BUILD_NUMBER} .'
+                sh 'docker images | grep app'
+            }
+        }
+        stage('Docker Push'){
+            steps{
+                withCredentials([usernamePassword(credentialsId: 'ruqiyadocker' , usernameVariable: 'DOCKER_USER' , passwordVariable: 'DOCKER_PASS')]){
+                    sh 'docker login -u $DOCKER_USER -p $DOCKER_PASS'
+                    sh 'docker push ruqiya30/app:${BUILD_NUMBER}'
+                }
+            }
+        }
+        stage('Deploy Pod') {
+            steps {
+                sh "sed -i 's|ruqiya30/app:IMAGE_TAG|ruqiya30/app:${BUILD_NUMBER}|' pod.yaml"
+                sh 'kubectl delete pod ruqiya-app-pod --ignore-not-found'
+                sh 'kubectl apply -f pod.yaml'
+                sh 'kubectl get pods'
+            }
+        }
+
+        // stage('plan'){
+        //     steps{
+        //         sh '''
+        //         aws sts get-caller-identity
+        //         terraform init
+        //         rm -f terraform-windows-key.pem
+        //         terraform plan
+        //         terraform apply -input=false -auto-approve
+        //         '''
+        //     }
+        // }
+        
+        
+    }
+}
